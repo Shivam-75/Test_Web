@@ -66,18 +66,19 @@ if (enableCluster && cluster.isPrimary) {
   app.use(helmet());
   app.disable("x-powered-by");
 
-  // Strict CORS allowlist
+  // Strict CORS allowlist (strip trailing slashes so https://app.vercel.app/ matches)
   const allowedOrigins = (
     process.env.CLIENT_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173"
   )
     .split(",")
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const normalized = origin ? origin.replace(/\/+$/, "") : "";
+        if (!origin || allowedOrigins.includes(normalized)) {
           return callback(null, true);
         }
         return callback(new Error("Blocked by CORS policy."));
