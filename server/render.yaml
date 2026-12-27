@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: webtest360-server
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5001
+      - key: ENABLE_CLUSTER
+        value: "false"
+      - key: MONGO_DB_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ALLOW_PRIVATE_LAB_TARGETS
+        value: "false"
