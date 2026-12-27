@@ -66,24 +66,32 @@ if (enableCluster && cluster.isPrimary) {
   app.use(helmet());
   app.disable("x-powered-by");
 
-  // Strict CORS allowlist (strip trailing slashes so https://app.vercel.app/ matches)
-  const allowedOrigins = (
-    process.env.CLIENT_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173"
-  )
+  // CORS allowlist: always allow configured origins (trailing slashes stripped), localhost dev, and Vercel previews
+  const envOrigins = (process.env.CLIENT_ORIGIN || "")
     .split(",")
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
+  const allowedOrigins = new Set([
+    ...envOrigins,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://test-six-gamma-12.vercel.app",
+  ]);
+
   app.use(
     cors({
       origin(origin, callback) {
-        const normalized = origin ? origin.replace(/\/+$/, "") : "";
-        if (!origin || allowedOrigins.includes(normalized)) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, "");
+        if (allowedOrigins.has(normalized) || normalized.endsWith(".vercel.app")) {
           return callback(null, true);
         }
-        return callback(new Error("Blocked by CORS policy."));
+        return callback(null, false);
       },
       credentials: true,
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
     })
   );
 
